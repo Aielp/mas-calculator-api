@@ -521,6 +521,10 @@ app.post('/chat', async (req, res) => {
         const session = buildSession(extraction.session_number, extraction.mas_ms);
         if (session) {
           contextParts.push(`\n${session.name}:`);
+          // For non-calculated sessions, explicitly warn Claude not to invent structure
+          if (['fartlek', 'steady', 'test'].includes(session.type)) {
+            contextParts.push(`IMPORTANT: This is a ${session.type} session. Present ONLY the information below. Do NOT invent intervals, distances, reps, or any structure not listed here.`);
+          }
           session.blocks.forEach(b => {
             if (b.label === 'diagram') {
               // Don't send diagram to Claude — collect it to inject after

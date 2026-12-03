@@ -447,6 +447,16 @@ Present pre-calculated session data clearly. Rules:
 // CHAT ENDPOINT
 // ─────────────────────────────────────────────
 
+// Keep the chat model in one place; this is the Claude API model ID.
+const MAS_CHAT_MODEL = 'claude-sonnet-5-5';
+
+function masChatText(response) {
+  const result = response.content.filter(block => block.type === 'text')
+    .map(block => block.text).join('\n').trim();
+  if (!result) throw new Error('MAS chat model returned no text');
+  return result;
+}
+
 app.post('/chat', async (req, res) => {
   try {
     const { messages } = req.body;
@@ -460,12 +470,13 @@ app.post('/chat', async (req, res) => {
     };
     try {
       const extractResp = await client.messages.create({
-        model: 'claude-sonnet-4-20250514',
+        model: MAS_CHAT_MODEL,
+        thinking: { type: 'between_tools' },
         max_tokens: 300,
         system: EXTRACTION_PROMPT,
         messages: [{ role: 'user', content: lastUserMsg.content }]
       });
-      extraction = JSON.parse(extractResp.content[0].text.trim());
+      extraction = JSON.parse(masChatText(extractResp).replace(/^```(?:json)?\s*|\s*```$/gi, ''));
     } catch (e) {
       console.error('Extraction error:', e);
     }
@@ -554,13 +565,14 @@ app.post('/chat', async (req, res) => {
     // Step 3: Generate final response
     const responseMessages = [...messages.slice(0, -1), contextMessage];
     const finalResp = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: MAS_CHAT_MODEL,
+      thinking: { type: 'between_tools' },
       max_tokens: 1024,
       system: RESPONSE_SYSTEM,
       messages: responseMessages
     });
 
-    let reply = finalResp.content[0].text;
+    let reply = masChatText(finalResp);
     reply = reply.replace(/rectangular track session/gi, 'rectangle session');
     reply = reply.replace(/track session/gi, 'session');
 

@@ -622,13 +622,14 @@ app.post('/running-speed', async (req, res) => {
     if (!query) return res.status(400).json({ error: 'No query provided' });
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: MAS_CHAT_MODEL,
+      thinking: { type: 'between_tools' },
       max_tokens: 500,
       system: SPEED_SYSTEM,
       messages: [{ role: 'user', content: query }]
     });
 
-    const raw = response.content[0].text.trim();
+    const raw = masChatText(response);
     const clean = raw.replace(/```json|```/g, '').trim();
     const result = JSON.parse(clean);
     res.json(result);
@@ -943,13 +944,14 @@ Recommended progression: ${progressionAdvice}
 Write a 3–5 sentence coaching note interpreting this result. Reference the actual numbers. End with the concrete next-cycle action.`;
 
     const aiResp = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: MAS_CHAT_MODEL,
+      thinking: { type: 'between_tools' },
       max_tokens: 400,
       system: WENDLER_COACH_SYSTEM,
       messages: [{ role: 'user', content: context }]
     });
 
-    const note = aiResp.content[0].text.trim();
+    const note = masChatText(aiResp);
 
     res.json({
       newE1RM: Math.round(newE1RM * 10) / 10,
